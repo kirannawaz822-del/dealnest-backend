@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # DealNest.pk — Backend Guide (Urdu + English)
 
 Yeh aapki DealNest.pk website ke liye pura backend hai. Neeche har cheez step-by-step
@@ -215,3 +216,6 @@ dobara start karein — fresh sample data seed ho jayega.
 **Frontend par data nahi aa raha** → Browser console (F12) kholain, errors dekhain.
 Confirm karein ke `npm start` se backend chal raha hai aur `http://localhost:3000/api/health`
 par `{"status":"ok"}` mil raha hai.
+=======
+# dealnest-backend
+>>>>>>> 40101a56f6d31f830efed6a356d0341c3b786409
