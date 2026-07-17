@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Admin Panel — DealNest.pk</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@600;800&family=DM+Sans:wght@300;400;500;700&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --navy:#0B1437; --orange:#FF6B2B; --gray-100:#F5F6FA; --gray-300:#E1E4EE;
+    --text-mid:#3D4466; --green:#1FA97D; --red:#E5484D;
+  }
+  * { box-sizing: border-box; margin:0; padding:0; }
+  body { font-family:'DM Sans',sans-serif; background:var(--gray-100); color:var(--navy); min-height:100vh; }
+
+  header { background:var(--navy); color:#fff; padding:20px 24px; display:flex; justify-content:space-between; align-items:center; }
+  header h1 { font-family:'Syne',sans-serif; font-size:20px; }
+  header a { color:#fff; text-decoration:none; font-size:14px; opacity:0.8; }
+  header a:hover { opacity:1; }
+
+  .wrap { max-width: 960px; margin: 0 auto; padding: 32px 20px 80px; }
+
+  /* Key gate */
+  #key-gate { max-width: 420px; margin: 80px auto; background:#fff; border-radius:16px; padding:32px; box-shadow:0 4px 24px rgba(11,20,55,0.08); text-align:center; }
+  #key-gate h2 { font-family:'Syne',sans-serif; margin-bottom: 8px; }
+  #key-gate p { color: var(--text-mid); font-size: 14px; margin-bottom: 20px; }
+  #key-gate input { width:100%; padding:12px 14px; border:1.5px solid var(--gray-300); border-radius:10px; font-size:15px; margin-bottom:12px; }
+  #key-gate button { width:100%; padding:12px; border:none; border-radius:10px; background:var(--orange); color:#fff; font-weight:700; font-size:15px; cursor:pointer; }
+  #key-gate .err { color: var(--red); font-size: 13px; margin-top: 8px; min-height: 18px; }
+
+  #admin-content { display:none; }
+
+  .tabs { display:flex; gap:8px; margin-bottom: 24px; border-bottom: 2px solid var(--gray-300); }
+  .tab-btn { padding:10px 18px; border:none; background:none; font-family:'DM Sans',sans-serif; font-size:15px; font-weight:600; color:var(--text-mid); cursor:pointer; border-bottom:2px solid transparent; margin-bottom:-2px; }
+  .tab-btn.active { color:var(--orange); border-bottom-color:var(--orange); }
+
+  .panel { display:none; }
+  .panel.active { display:block; }
+
+  .card { background:#fff; border-radius:14px; padding:24px; box-shadow:0 2px 12px rgba(11,20,55,0.06); margin-bottom:24px; }
+  .card h3 { font-family:'Syne',sans-serif; margin-bottom:16px; font-size:17px; }
+
+  .form-grid { display:grid; grid-template-columns: 1fr 1fr; gap:14px; }
+  .form-grid .full { grid-column: 1 / -1; }
+  label { display:block; font-size:13px; font-weight:600; color:var(--text-mid); margin-bottom:5px; }
+  input, select, textarea { width:100%; padding:10px 12px; border:1.5px solid var(--gray-300); border-radius:8px; font-size:14px; font-family:inherit; }
+  textarea { min-height: 90px; resize: vertical; }
+
+  .submit-btn { margin-top:18px; padding:12px 24px; border:none; border-radius:10px; background:var(--navy); color:#fff; font-weight:700; cursor:pointer; font-size:14px; }
+  .submit-btn:hover { background:#182561; }
+  .submit-btn:disabled { opacity:0.6; cursor:not-allowed; }
+
+  .status-msg { margin-top:12px; font-size:14px; font-weight:600; }
+  .status-msg.success { color: var(--green); }
+  .status-msg.error { color: var(--red); }
+
+  .list-item { display:flex; justify-content:space-between; align-items:center; padding:12px 0; border-bottom:1px solid var(--gray-300); }
+  .list-item:last-child { border-bottom:none; }
+  .list-item .info { flex:1; }
+  .list-item .info .name { font-weight:700; font-size:14px; }
+  .list-item .info .meta { font-size:12px; color:var(--text-mid); margin-top:2px; }
+  .delete-btn { background:none; border:1.5px solid var(--red); color:var(--red); border-radius:8px; padding:6px 12px; font-size:12px; font-weight:700; cursor:pointer; }
+  .delete-btn:hover { background:var(--red); color:#fff; }
+
+  .empty-note { color: var(--text-mid); font-size:14px; padding:12px 0; }
+</style>
+</head>
+<body>
+
+  <div id="key-gate">
+    <h2>🔐 Admin Access</h2>
+    <p>Apni ADMIN_API_KEY daalein (jo <code>.env</code> file mein set ki thi)</p>
+    <input type="password" id="admin-key-input" placeholder="Admin key" />
+    <button id="unlock-btn">Unlock</button>
+    <div class="err" id="key-error"></div>
+  </div>
+
+  <div id="admin-content">
+    <header>
+      <h1>DealNest Admin Panel</h1>
+      <div>
+        <a href="/" style="margin-right:16px;">← View Website</a>
+        <a href="#" id="logout-link">Logout</a>
+      </div>
+    </header>
+
+    <div class="wrap">
+      <div class="tabs">
+        <button class="tab-btn active" data-tab="deals">Deals</button>
+        <button class="tab-btn" data-tab="blog">Blog Posts</button>
+        <button class="tab-btn" data-tab="subscribers">Newsletter Subscribers</button>
+      </div>
+
+      <!-- DEALS PANEL -->
+      <div class="panel active" id="panel-deals">
+        <div class="card">
+          <h3>Add New Deal</h3>
+          <form id="deal-form">
+            <div class="form-grid">
+              <div class="full">
+                <label>Product Name *</label>
+                <input type="text" id="d-name" required />
+              </div>
+              <div>
+                <label>Category *</label>
+                <input type="text" id="d-category" placeholder="Smartphones, Laptops, Audio..." required />
+              </div>
+              <div>
+                <label>Emoji Icon</label>
+                <input type="text" id="d-emoji" placeholder="📱" />
+              </div>
+              <div>
+                <label>Price (PKR) *</label>
+                <input type="number" id="d-price" required />
+              </div>
+              <div>
+                <label>Old Price (PKR, optional)</label>
+                <input type="number" id="d-old-price" />
+              </div>
+              <div>
+                <label>Rating (0-5)</label>
+                <input type="number" step="0.1" min="0" max="5" id="d-rating" value="4.5" />
+              </div>
+              <div>
+                <label>Review Count</label>
+                <input type="number" id="d-review-count" value="0" />
+              </div>
+              <div>
+                <label>Badges (comma separated)</label>
+                <input type="text" id="d-badges" placeholder="Hot, New, Deal" />
+              </div>
+              <div>
+                <label>Featured on homepage?</label>
+                <select id="d-featured">
+                  <option value="1">Yes</option>
+                  <option value="0" selected>No</option>
+                </select>
+              </div>
+              <div class="full">
+                <label>Affiliate URL</label>
+                <input type="url" id="d-affiliate" placeholder="https://..." />
+              </div>
+              <div class="full">
+                <label>Review Page Slug (optional, e.g. "iphone-16-pro")</label>
+                <input type="text" id="d-slug" />
+              </div>
+            </div>
+            <button type="submit" class="submit-btn">Add Deal</button>
+            <div class="status-msg" id="deal-status"></div>
+          </form>
+        </div>
+
+        <div class="card">
+          <h3>Existing Deals</h3>
+          <div id="deals-list"><p class="empty-note">Loading...</p></div>
+        </div>
+      </div>
+
+      <!-- BLOG PANEL -->
+      <div class="panel" id="panel-blog">
+        <div class="card">
+          <h3>Add New Blog Post</h3>
+          <form id="blog-form">
+            <div class="form-grid">
+              <div class="full">
+                <label>Title *</label>
+                <input type="text" id="b-title" required />
+              </div>
+              <div>
+                <label>Tag</label>
+                <input type="text" id="b-tag" placeholder="Buying Guide, Review, Top List..." />
+              </div>
+              <div>
+                <label>Emoji Icon</label>
+                <input type="text" id="b-emoji" placeholder="💡" />
+              </div>
+              <div>
+                <label>Read Time</label>
+                <input type="text" id="b-read-time" placeholder="8 min read" />
+              </div>
+              <div class="full">
+                <label>Excerpt (short summary)</label>
+                <textarea id="b-excerpt"></textarea>
+              </div>
+              <div class="full">
+                <label>Full Content *</label>
+                <textarea id="b-content" style="min-height:160px;" required></textarea>
+              </div>
+            </div>
+            <button type="submit" class="submit-btn">Publish Post</button>
+            <div class="status-msg" id="blog-status"></div>
+          </form>
+        </div>
+
+        <div class="card">
+          <h3>Existing Blog Posts</h3>
+          <div id="blog-list"><p class="empty-note">Loading...</p></div>
+        </div>
+      </div>
+
+      <!-- SUBSCRIBERS PANEL -->
+      <div class="panel" id="panel-subscribers">
+        <div class="card">
+          <h3>Newsletter Subscribers</h3>
+          <div id="subscribers-list"><p class="empty-note">Loading...</p></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const KEY_STORAGE = 'dealnest_admin_key';
+
+    function getKey() { return localStorage.getItem(KEY_STORAGE); }
+    function setKey(k) { localStorage.setItem(KEY_STORAGE, k); }
+    function clearKey() { localStorage.removeItem(KEY_STORAGE); }
+
+    function authHeaders() {
+      return { 'Content-Type': 'application/json', 'x-admin-key': getKey() };
+    }
+
+    async function tryUnlock(key) {
+      // Validate the key by hitting an admin-only endpoint
+      const res = await fetch('/api/newsletter/subscribers', { headers: { 'x-admin-key': key } });
+      return res.ok;
+    }
+
+    function showAdmin() {
+      document.getElementById('key-gate').style.display = 'none';
+      document.getElementById('admin-content').style.display = 'block';
+      loadDeals();
+      loadBlogPosts();
+      loadSubscribers();
+    }
+
+    document.getElementById('unlock-btn').addEventListener('click', async () => {
+      const key = document.getElementById('admin-key-input').value.trim();
+      const errEl = document.getElementById('key-error');
+      if (!key) { errEl.textContent = 'Please enter a key.'; return; }
+      const ok = await tryUnlock(key);
+      if (ok) {
+        setKey(key);
+        showAdmin();
+      } else {
+        errEl.textContent = 'Invalid key. Check your .env file and try again.';
+      }
+    });
+
+    document.getElementById('logout-link').addEventListener('click', (e) => {
+      e.preventDefault();
+      clearKey();
+      window.location.reload();
+    });
+
+    // Auto-unlock if key already saved
+    (async function initAuth() {
+      const savedKey = getKey();
+      if (savedKey) {
+        const ok = await tryUnlock(savedKey);
+        if (ok) showAdmin();
+        else clearKey();
+      }
+    })();
+
+    // Tabs
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById('panel-' + btn.dataset.tab).classList.add('active');
+      });
+    });
+
+    /* ---------------- DEALS ---------------- */
+    function renderDealsList(deals) {
+      const el = document.getElementById('deals-list');
+      if (!deals.length) { el.innerHTML = '<p class="empty-note">No deals yet.</p>'; return; }
+      el.innerHTML = deals.map(d => `
+        <div class="list-item">
+          <div class="info">
+            <div class="name">${d.image_emoji || ''} ${d.name}</div>
+            <div class="meta">${d.category} · Rs. ${d.price.toLocaleString()} ${d.is_featured ? '· ⭐ Featured' : ''}</div>
+          </div>
+          <button class="delete-btn" data-id="${d.id}" data-type="deal">Delete</button>
+        </div>`).join('');
+      el.querySelectorAll('.delete-btn').forEach(b => b.addEventListener('click', onDeleteClick));
+    }
+
+    function loadDeals() {
+      fetch('/api/deals').then(r => r.json()).then(renderDealsList).catch(() => {
+        document.getElementById('deals-list').innerHTML = '<p class="empty-note">Failed to load.</p>';
+      });
+    }
+
+    document.getElementById('deal-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const statusEl = document.getElementById('deal-status');
+      const btn = e.target.querySelector('button[type="submit"]');
+      btn.disabled = true;
+
+      const badges = document.getElementById('d-badges').value.split(',').map(s => s.trim()).filter(Boolean);
+
+      const payload = {
+        name: document.getElementById('d-name').value.trim(),
+        category: document.getElementById('d-category').value.trim(),
+        image_emoji: document.getElementById('d-emoji').value.trim() || '📦',
+        price: Number(document.getElementById('d-price').value),
+        old_price: document.getElementById('d-old-price').value ? Number(document.getElementById('d-old-price').value) : null,
+        rating: Number(document.getElementById('d-rating').value) || 0,
+        review_count: Number(document.getElementById('d-review-count').value) || 0,
+        badges,
+        is_featured: Number(document.getElementById('d-featured').value),
+        affiliate_url: document.getElementById('d-affiliate').value.trim() || '#',
+        review_slug: document.getElementById('d-slug').value.trim() || null,
+      };
+
+      try {
+        const res = await fetch('/api/deals', { method: 'POST', headers: authHeaders(), body: JSON.stringify(payload) });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Failed to add deal');
+        statusEl.textContent = '✅ Deal added successfully!';
+        statusEl.className = 'status-msg success';
+        e.target.reset();
+        loadDeals();
+      } catch (err) {
+        statusEl.textContent = '❌ ' + err.message;
+        statusEl.className = 'status-msg error';
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    /* ---------------- BLOG ---------------- */
+    function renderBlogList(posts) {
+      const el = document.getElementById('blog-list');
+      if (!posts.length) { el.innerHTML = '<p class="empty-note">No blog posts yet.</p>'; return; }
+      el.innerHTML = posts.map(p => `
+        <div class="list-item">
+          <div class="info">
+            <div class="name">${p.image_emoji || ''} ${p.title}</div>
+            <div class="meta">${p.tag || ''} · ${p.read_time || ''}</div>
+          </div>
+          <button class="delete-btn" data-id="${p.id}" data-type="blog">Delete</button>
+        </div>`).join('');
+      el.querySelectorAll('.delete-btn').forEach(b => b.addEventListener('click', onDeleteClick));
+    }
+
+    function loadBlogPosts() {
+      fetch('/api/blog').then(r => r.json()).then(renderBlogList).catch(() => {
+        document.getElementById('blog-list').innerHTML = '<p class="empty-note">Failed to load.</p>';
+      });
+    }
+
+    document.getElementById('blog-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const statusEl = document.getElementById('blog-status');
+      const btn = e.target.querySelector('button[type="submit"]');
+      btn.disabled = true;
+
+      const payload = {
+        title: document.getElementById('b-title').value.trim(),
+        tag: document.getElementById('b-tag').value.trim() || 'Article',
+        image_emoji: document.getElementById('b-emoji').value.trim() || '📝',
+        read_time: document.getElementById('b-read-time').value.trim() || '5 min read',
+        excerpt: document.getElementById('b-excerpt').value.trim(),
+        content: document.getElementById('b-content').value.trim(),
+      };
+
+      try {
+        const res = await fetch('/api/blog', { method: 'POST', headers: authHeaders(), body: JSON.stringify(payload) });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Failed to publish post');
+        statusEl.textContent = '✅ Post published!';
+        statusEl.className = 'status-msg success';
+        e.target.reset();
+        loadBlogPosts();
+      } catch (err) {
+        statusEl.textContent = '❌ ' + err.message;
+        statusEl.className = 'status-msg error';
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    /* ---------------- SUBSCRIBERS ---------------- */
+    function loadSubscribers() {
+      fetch('/api/newsletter/subscribers', { headers: authHeaders() })
+        .then(r => r.json())
+        .then(subs => {
+          const el = document.getElementById('subscribers-list');
+          if (!subs.length) { el.innerHTML = '<p class="empty-note">No subscribers yet.</p>'; return; }
+          el.innerHTML = subs.map(s => `
+            <div class="list-item">
+              <div class="info">
+                <div class="name">${s.email}</div>
+                <div class="meta">Subscribed: ${new Date(s.subscribed_at).toLocaleDateString()}</div>
+              </div>
+            </div>`).join('');
+        })
+        .catch(() => {
+          document.getElementById('subscribers-list').innerHTML = '<p class="empty-note">Failed to load.</p>';
+        });
+    }
+
+    /* ---------------- DELETE HANDLER ---------------- */
+    async function onDeleteClick(e) {
+      const id = e.target.dataset.id;
+      const type = e.target.dataset.type;
+      if (!confirm('Are you sure you want to delete this?')) return;
+
+      const url = type === 'deal' ? `/api/deals/${id}` : `/api/blog/${id}`;
+      try {
+        const res = await fetch(url, { method: 'DELETE', headers: authHeaders() });
+        if (!res.ok) throw new Error('Delete failed');
+        if (type === 'deal') loadDeals(); else loadBlogPosts();
+      } catch (err) {
+        alert('Failed to delete: ' + err.message);
+      }
+    }
+  </script>
+</body>
+</html>

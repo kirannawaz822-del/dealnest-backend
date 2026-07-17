@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Search Results — DealNest.pk</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@600;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet" />
+<style>
+  :root { --navy:#0B1437; --orange:#FF6B2B; --gray-100:#F5F6FA; --text-mid:#3D4466; }
+  * { box-sizing: border-box; margin:0; padding:0; }
+  body { font-family:'DM Sans',sans-serif; background:var(--gray-100); color:var(--navy); padding: 40px 20px; }
+  .wrap { max-width: 900px; margin: 0 auto; }
+  a.back { color: var(--orange); font-weight:600; text-decoration:none; }
+  h1 { font-family:'Syne',sans-serif; margin: 16px 0 24px; }
+  .result-card { background:#fff; border-radius:12px; padding:16px 20px; margin-bottom:12px; display:flex; justify-content:space-between; align-items:center; box-shadow:0 2px 12px rgba(11,20,55,0.06); }
+  .result-card h3 { font-size:16px; }
+  .result-card .cat { font-size:12px; color:var(--orange); font-weight:600; text-transform:uppercase; }
+  .result-card .price { font-family:'Syne',sans-serif; font-weight:800; color:var(--navy); }
+  .section-label { margin: 28px 0 12px; font-weight:700; color:var(--text-mid); }
+  .empty { color: var(--text-mid); padding: 40px 0; text-align:center; }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <a class="back" href="/">← Back to DealNest</a>
+    <h1 id="query-heading">Search Results</h1>
+    <div id="results"></div>
+  </div>
+
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    const q = params.get('q') || '';
+    document.getElementById('query-heading').textContent = q ? `Results for "${q}"` : 'Search DealNest';
+
+    if (!q) {
+      document.getElementById('results').innerHTML = '<p class="empty">Type something in the search bar to find deals and articles.</p>';
+    } else {
+      fetch('/api/search?q=' + encodeURIComponent(q))
+        .then(r => r.json())
+        .then(data => {
+          const el = document.getElementById('results');
+          let html = '';
+
+          if (data.deals.length) {
+            html += '<div class="section-label">Products</div>';
+            html += data.deals.map(d => `
+              <div class="result-card">
+                <div>
+                  <div class="cat">${d.category}</div>
+                  <h3>${d.image_emoji || ''} ${d.name}</h3>
+                </div>
+                <div class="price">Rs. ${d.price.toLocaleString()}</div>
+              </div>`).join('');
+          }
+
+          if (data.blogPosts.length) {
+            html += '<div class="section-label">Articles</div>';
+            html += data.blogPosts.map(p => `
+              <a href="/blog/${p.slug}.html" style="text-decoration:none;color:inherit;">
+                <div class="result-card">
+                  <div>
+                    <div class="cat">${p.tag}</div>
+                    <h3>${p.title}</h3>
+                  </div>
+                </div>
+              </a>`).join('');
+          }
+
+          if (!data.deals.length && !data.blogPosts.length) {
+            html = '<p class="empty">No results found. Try a different keyword.</p>';
+          }
+
+          el.innerHTML = html;
+        })
+        .catch(() => {
+          document.getElementById('results').innerHTML = '<p class="empty">Something went wrong. Please try again.</p>';
+        });
+    }
+  </script>
+</body>
+</html>
